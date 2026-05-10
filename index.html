@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Football Points Table</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-base: #020617;
+    --bg-mid:  #0a1628;
+    --accent:  #38bdf8;
+    --accent2: #0ea5e9;
+    --gold:    #f59e0b;
+    --glass-bg: rgba(14, 30, 60, 0.55);
+    --border:  rgba(56, 189, 248, 0.22);
+    --border-strong: rgba(56, 189, 248, 0.45);
+    --text-primary: #f0f8ff;
+    --text-secondary: #94a3b8;
+    --text-dim: #475569;
+    --qualified-glow: rgba(56, 189, 248, 0.12);
+    --row-hover: rgba(56, 189, 248, 0.07);
+  }
+
+  body {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    background: var(--bg-base);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 48px 16px 80px;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* ── Background Atmosphere ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(56,189,248,0.13) 0%, transparent 70%),
+      radial-gradient(ellipse 50% 40% at 80% 90%,  rgba(14,165,233,0.09) 0%, transparent 60%),
+      linear-gradient(160deg, #020617 0%, #050e22 50%, #020617 100%);
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* Subtle grid lines */
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(56,189,248,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56,189,248,0.03) 1px, transparent 1px);
+    background-size: 48px 48px;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .page-wrapper {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 1080px;
+  }
+
+  /* ── Header ── */
+  .header {
+    text-align: center;
+    margin-bottom: 40px;
+    animation: fadeDown 0.7s ease both;
+  }
+
+  .league-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(56,189,248,0.08);
+    border: 1px solid var(--border-strong);
+    border-radius: 40px;
+    padding: 6px 18px 6px 10px;
+    margin-bottom: 20px;
+  }
+
+  .badge-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  .badge-text {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .header h1 {
+    font-size: clamp(28px, 5vw, 46px);
+    font-weight: 800;
+    color: var(--text-primary);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  .header h1 span {
+    background: linear-gradient(90deg, var(--accent), #7dd3fc);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .header p {
+    margin-top: 10px;
+    font-size: 14px;
+    color: var(--text-secondary);
+    font-weight: 400;
+    letter-spacing: 0.01em;
+  }
+
+  /* ── Stats Strip ── */
+  .stats-strip {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 28px;
+    animation: fadeUp 0.7s 0.15s ease both;
+    flex-wrap: wrap;
+  }
+
+  .stat-card {
+    flex: 1;
+    min-width: 120px;
+    background: var(--glass-bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 20px;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+
+  .stat-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+  }
+
+  .stat-value {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--text-primary);
+    letter-spacing: -0.02em;
+  }
+
+  .stat-value.accent { color: var(--accent); }
+  .stat-value.gold   { color: var(--gold); }
+
+  /* ── Legend ── */
+  .legend {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 16px;
+    padding: 0 4px;
+    animation: fadeUp 0.7s 0.2s ease both;
+    flex-wrap: wrap;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    font-weight: 500;
+  }
+
+  .legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 3px;
+  }
+
+  .legend-dot.qualified { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+  .legend-dot.standard  { background: var(--text-dim); }
+
+  /* ── Table Container ── */
+  .table-container {
+    background: var(--glass-bg);
+    border: 1px solid var(--border-strong);
+    border-radius: 20px;
+    overflow: hidden;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow:
+      0 0 0 1px rgba(56,189,248,0.08) inset,
+      0 32px 80px rgba(0,0,0,0.5),
+      0 0 60px rgba(56,189,248,0.04);
+    animation: fadeUp 0.7s 0.25s ease both;
+  }
+
+  /* ── Table ── */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  /* Header Row */
+  thead tr {
+    background: rgba(56,189,248,0.06);
+    border-bottom: 1px solid var(--border-strong);
+  }
+
+  th {
+    padding: 14px 16px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    text-align: center;
+    border-right: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  th:last-child { border-right: none; }
+  th.col-team   { text-align: left; min-width: 180px; }
+
+  /* Body Rows */
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.2s ease;
+    position: relative;
+  }
+
+  tbody tr:last-child { border-bottom: none; }
+
+  tbody tr:hover {
+    background: var(--row-hover);
+  }
+
+  /* Qualified rows */
+  tbody tr.qualified {
+    background: var(--qualified-glow);
+  }
+  tbody tr.qualified:hover {
+    background: rgba(56,189,248,0.14);
+  }
+
+  /* Qualified left accent bar */
+  tbody tr.qualified td:first-child {
+    position: relative;
+  }
+  tbody tr.qualified td:first-child::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 8%; bottom: 8%;
+    width: 3px;
+    border-radius: 0 2px 2px 0;
+    background: linear-gradient(180deg, var(--accent), #0ea5e9);
+    box-shadow: 0 0 8px var(--accent);
+  }
+
+  td {
+    padding: 15px 16px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--text-primary);
+    text-align: center;
+    border-right: 1px solid var(--border);
+    transition: color 0.2s;
+  }
+
+  td:last-child { border-right: none; }
+
+  /* Rank cell */
+  .rank-cell {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--text-dim);
+    width: 44px;
+    min-width: 44px;
+  }
+
+  .rank-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 800;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+  }
+
+  .rank-badge.top { 
+    background: rgba(56,189,248,0.12);
+    border-color: rgba(56,189,248,0.35);
+    color: var(--accent);
+    box-shadow: 0 0 10px rgba(56,189,248,0.2);
+  }
+
+  /* Team cell */
+  .team-cell {
+    text-align: left;
+    min-width: 180px;
+  }
+
+  .team-inner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .team-logo {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: 800;
+    color: #fff;
+    flex-shrink: 0;
+    border: 2px solid rgba(255,255,255,0.12);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  }
+
+  .team-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: -0.01em;
+  }
+
+  .team-shortcode {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-dim);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-top: 1px;
+  }
+
+  /* Points cell */
+  .pts-cell {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--text-primary);
+    letter-spacing: -0.02em;
+  }
+
+  .qualified .pts-cell {
+    color: var(--accent);
+    text-shadow: 0 0 16px rgba(56,189,248,0.5);
+  }
+
+  /* GD coloring */
+  .gd-pos { color: #4ade80; font-weight: 700; }
+  .gd-neg { color: #f87171; font-weight: 700; }
+  .gd-zero{ color: var(--text-secondary); }
+
+  /* Form pills */
+  .form-cell { min-width: 110px; }
+  .form-pills {
+    display: flex;
+    gap: 4px;
+    justify-content: center;
+  }
+
+  .pill {
+    width: 20px; height: 20px;
+    border-radius: 5px;
+    font-size: 9px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    letter-spacing: 0;
+  }
+  .pill.W { background: rgba(74,222,128,0.2); color: #4ade80; border: 1px solid rgba(74,222,128,0.4); }
+  .pill.D { background: rgba(148,163,184,0.15); color: #94a3b8; border: 1px solid rgba(148,163,184,0.3); }
+  .pill.L { background: rgba(248,113,113,0.18); color: #f87171; border: 1px solid rgba(248,113,113,0.35); }
+
+  /* Qualified badge */
+  .qualified-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: rgba(56,189,248,0.1);
+    border: 1px solid rgba(56,189,248,0.3);
+    border-radius: 20px;
+    padding: 2px 8px;
+  }
+
+  /* Footer */
+  .footer {
+    margin-top: 28px;
+    text-align: center;
+    font-size: 11.5px;
+    color: var(--text-dim);
+    font-weight: 500;
+    letter-spacing: 0.03em;
+    animation: fadeUp 0.7s 0.4s ease both;
+  }
+
+  .footer strong { color: var(--text-secondary); }
+
+  /* Animations */
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(18px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pulse {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50%      { opacity: 0.6; transform: scale(0.85); }
+  }
+
+  /* Row stagger */
+  tbody tr { animation: fadeUp 0.5s ease both; }
+  tbody tr:nth-child(1) { animation-delay: 0.30s; }
+  tbody tr:nth-child(2) { animation-delay: 0.37s; }
+  tbody tr:nth-child(3) { animation-delay: 0.44s; }
+  tbody tr:nth-child(4) { animation-delay: 0.51s; }
+  tbody tr:nth-child(5) { animation-delay: 0.58s; }
+  tbody tr:nth-child(6) { animation-delay: 0.65s; }
+
+  /* Divider after 4th qualified row */
+  tr.last-qualified td {
+    border-bottom: 1.5px dashed rgba(56,189,248,0.35) !important;
+    padding-bottom: 16px;
+  }
+  tr.last-qualified + tr td {
+    padding-top: 16px;
+  }
+
+  /* Responsive */
+  @media (max-width: 700px) {
+    th, td { padding: 12px 10px; font-size: 12px; }
+    .form-cell, th.form-col { display: none; }
+    .team-shortcode { display: none; }
+    .team-logo { width: 28px; height: 28px; font-size: 12px; }
+    .stats-strip { gap: 10px; }
+    .stat-card { padding: 12px 14px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page-wrapper">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="league-badge">
+      <span class="badge-dot"></span>
+      <span class="badge-text">Season 2024–25 &nbsp;·&nbsp; Group Stage</span>
+    </div>
+    <h1>Football <span>Points Table</span></h1>
+    <p>Pre-season standings — no matches played yet</p>
+  </div>
+
+  <!-- Stats Strip -->
+  <div class="stats-strip" id="statsStrip"></div>
+
+  <!-- Legend -->
+  <div class="legend">
+    <div class="legend-item">
+      <div class="legend-dot qualified"></div>
+      <span>Qualified for Knockout</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot standard"></div>
+      <span>Eliminated</span>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th class="rank-col">#</th>
+          <th class="col-team">Club</th>
+          <th>MP</th>
+          <th>W</th>
+          <th>D</th>
+          <th>L</th>
+          <th>GF</th>
+          <th>GA</th>
+          <th>GD</th>
+          <th>Pts</th>
+          <th class="form-col">Form</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    <strong>Top 4 teams</strong> advance to the knockout round &nbsp;·&nbsp;
+    Tiebreaker: Goal Difference → Goals Scored
+  </div>
+
+</div>
+
+<script>
+  /* ─────────────────────────────────────────
+     DATA STRUCTURE
+     Each team: name, short, emoji, color,
+     W (wins), D (draws), L (losses),
+     GF (goals for), GA (goals against),
+     form: last 5 results as array of 'W'|'D'|'L'
+  ───────────────────────────────────────── */
+  const teams = [
+    {
+      name: "Manchester City",  short: "MCI",  emoji: "🔵",
+      color: ["#1d91c7","#6bc4f0"],
+      W: 1, D: 0, L: 0,  GF: 26, GA: 20,
+      form: []
+    },
+    {
+      name: "Arsenal FC",       short: "ARS",  emoji: "🔴",
+      color: ["#c0392b","#e74c3c"],
+      W: 0, D: 0, L: 0,  GF: 0, GA: 0,
+      form: []
+    },
+    {
+      name: "Real Madrid",      short: "RMA",  emoji: "⚪",
+      color: ["#7f8c8d","#bdc3c7"],
+      W: 0, D: 0, L: 1,  GF: 20, GA: 26,
+      form: []
+    },
+    {
+      name: "Bayern Munich",    short: "BAY",  emoji: "🔴",
+      color: ["#e74c3c","#922b21"],
+      W: 0, D: 0, L: 0,  GF: 0, GA: 0,
+      form: []
+    },
+    {
+      name: "PSG",              short: "PSG",  emoji: "🔵",
+      color: ["#154360","#1a5276"],
+      W: 0, D: 0, L: 0,  GF: 0, GA: 0,
+      form: []
+    },
+    {
+      name: "Inter Milan",      short: "INT",  emoji: "⚫",
+      color: ["#212f3d","#17202a"],
+      W: 0, D: 0, L: 0,  GF: 0, GA: 0,
+      form: []
+    }
+  ];
+
+  /* ─── Auto-calculate & sort ─── */
+  const processed = teams.map(t => ({
+    ...t,
+    MP: t.W + t.D + t.L,
+    GD: t.GF - t.GA,
+    Pts: t.W * 3 + t.D
+  }));
+
+  processed.sort((a, b) =>
+    b.Pts !== a.Pts ? b.Pts - a.Pts :
+    b.GD  !== a.GD  ? b.GD  - a.GD  :
+    b.GF  - a.GF
+  );
+
+  /* ─── Stats Strip ─── */
+  const totalGoals = processed.reduce((s,t) => s + t.GF, 0);
+  const totalMP    = processed.reduce((s,t) => s + t.MP, 0) / 2;
+
+  const strip = document.getElementById('statsStrip');
+  const stats = [
+    { label: "Teams",       value: teams.length,    cls: "" },
+    { label: "Matchdays",   value: Math.round(totalMP) || 0, cls: "" },
+    { label: "Total Goals", value: totalGoals,       cls: "accent" },
+    { label: "Season",      value: "8",        cls: "gold" },
+  ];
+  stats.forEach(s => {
+    strip.innerHTML += `
+      <div class="stat-card">
+        <div class="stat-label">${s.label}</div>
+        <div class="stat-value ${s.cls}">${s.value}</div>
+      </div>`;
+  });
+
+  /* ─── Render Table ─── */
+  const tbody = document.getElementById('tableBody');
+  const QUALIFIED_COUNT = 4;
+
+  processed.forEach((team, i) => {
+    const rank    = i + 1;
+    const isQual  = rank <= QUALIFIED_COUNT;
+    const isLast  = rank === QUALIFIED_COUNT;
+
+    const gdClass = team.GD > 0 ? 'gd-pos' : team.GD < 0 ? 'gd-neg' : 'gd-zero';
+    const gdText  = team.GD > 0 ? `+${team.GD}` : team.GD;
+
+    const formPills = team.form.map(r =>
+      `<span class="pill ${r}">${r}</span>`
+    ).join('');
+
+    const statusCell = team.MP === 0
+      ? `<span style="font-size:11px;color:var(--text-dim);font-weight:600;letter-spacing:0.05em;">— Pending —</span>`
+      : isQual
+        ? `<span class="qualified-tag">✦ Qualified</span>`
+        : `<span style="font-size:11px;color:var(--text-dim);font-weight:600;">Eliminated</span>`;
+
+    const logoStyle = `background: linear-gradient(135deg, ${team.color[0]}, ${team.color[1]})`;
+
+    const tr = document.createElement('tr');
+    tr.className = (isQual ? 'qualified' : '') + (isLast ? ' last-qualified' : '');
+    tr.innerHTML = `
+      <td class="rank-cell">
+        <span class="rank-badge ${isQual ? 'top' : ''}">${rank}</span>
+      </td>
+      <td class="team-cell">
+        <div class="team-inner">
+          <div class="team-logo" style="${logoStyle}">${team.emoji}</div>
+          <div>
+            <div class="team-name">${team.name}</div>
+            <div class="team-shortcode">${team.short}</div>
+          </div>
+        </div>
+      </td>
+      <td>${team.MP}</td>
+      <td style="color:#4ade80;font-weight:700">${team.W}</td>
+      <td style="color:#94a3b8">${team.D}</td>
+      <td style="color:#f87171">${team.L}</td>
+      <td>${team.GF}</td>
+      <td>${team.GA}</td>
+      <td class="${gdClass}">${gdText}</td>
+      <td class="pts-cell">${team.Pts}</td>
+      <td class="form-cell"><div class="form-pills">${formPills}</div></td>
+      <td>${statusCell}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+</script>
+</body>
+</html>
